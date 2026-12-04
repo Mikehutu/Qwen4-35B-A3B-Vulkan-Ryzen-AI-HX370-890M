@@ -1,0 +1,12 @@
+# Logs, local overrides, downloaded binaries and weights
+bin/
+models/
+logs/
+*.log
+*.pid
+*.gguf
+*.gguf_file
+*.zip
+.env
+local.ps1
+__pycache__/
