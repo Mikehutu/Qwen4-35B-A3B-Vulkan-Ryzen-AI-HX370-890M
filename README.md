@@ -43,23 +43,31 @@ Full methodology, physics bandwidth check (`89.6 GB/s` 128-bit DDR5-5600 wall), 
 
 ## Quick Start (Windows 11 PowerShell)
 
+> **Using an AI coding agent (Claude Code, Antigravity, Codex, Cursor, Hermes)?**
+> Point your agent to **[AGENTS.md](AGENTS.md)** — it will inspect your RAM/GPU/disk, ask a few quick questions, configure `.env`, run a dry-run for your approval, launch the server, and benchmark it for you.
+
 ```powershell
 git clone https://github.com/Mikehutu/Qwen4-35B-A3B-Vulkan-Ryzen-AI-HX370-890M.git
 cd Qwen4-35B-A3B-Vulkan-Ryzen-AI-HX370-890M
 
-# 1. Dry run first — prints every download URL, path, and server flag without changing anything
+# 1. Copy and edit `.env` (plain KEY=value settings for BACKEND, MTP, ENGRAM, VISION, PORT, etc.)
+Copy-Item .env.example .env
+
+# 2. Dry run first — prints every download URL, path, and server flag without changing anything
 $env:DRY_RUN = "1"; .\start.ps1; Remove-Item Env:DRY_RUN
 
-# 2. Download (SHA-256 verified) and start OpenAI-compatible server on http://127.0.0.1:18083
+# 3. Download (SHA-256 verified) and start OpenAI-compatible server on http://127.0.0.1:18083
 .\start.ps1
 
-# 3. Stop the server cleanly
+# 4. Stop the server cleanly
 .\stop.ps1
 ```
 
 Or double-click / run `start.cmd` and `stop.cmd` from `cmd.exe`.
 
-### Configuration Overrides (Environment Variables)
+### Configuration (`.env` or Environment Variables)
+
+Edit `.env` (copied from [`.env.example`](.env.example)); any process environment variable overrides `.env`.
 
 | Variable | Default | Options / Notes |
 |---|---|---|

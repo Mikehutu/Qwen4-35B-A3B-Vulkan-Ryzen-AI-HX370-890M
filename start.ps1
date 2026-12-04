@@ -10,12 +10,36 @@
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+# Load `.env` (or custom ENV_FILE) plain KEY=value config first; process env vars take precedence.
+$EnvFilePath = [Environment]::GetEnvironmentVariable("ENV_FILE")
+if ([string]::IsNullOrWhiteSpace($EnvFilePath)) { $EnvFilePath = Join-Path $Root ".env" }
+$DotEnv = @{}
+if (Test-Path $EnvFilePath) {
+    foreach ($rawLine in Get-Content $EnvFilePath) {
+        $line = $rawLine.Trim()
+        if ($line -eq "" -or $line.StartsWith("#")) { continue }
+        $eq = $line.IndexOf("=")
+        if ($eq -lt 1) { continue }
+        $k = $line.Substring(0, $eq).Trim()
+        $v = $line.Substring($eq + 1).Trim()
+        if (($v.StartsWith('"') -and $v.EndsWith('"')) -or ($v.StartsWith("'") -and $v.EndsWith("'"))) {
+            if ($v.Length -ge 2) { $v = $v.Substring(1, $v.Length - 2) }
+        }
+        $DotEnv[$k] = $v
+    }
+}
+
+# Optional PowerShell override hook (still supported alongside `.env`)
 if (Test-Path (Join-Path $Root "local.ps1")) { . (Join-Path $Root "local.ps1") }
 
 function Get-EnvOrDefault($Name, $Default) {
     $v = [Environment]::GetEnvironmentVariable($Name)
-    if ([string]::IsNullOrWhiteSpace($v)) { return $Default }
-    return $v
+    if (-not [string]::IsNullOrWhiteSpace($v)) { return $v }
+    if ($DotEnv.ContainsKey($Name) -and -not [string]::IsNullOrWhiteSpace($DotEnv[$Name])) {
+        return $DotEnv[$Name]
+    }
+    return $Default
 }
 
 $DryRun  = (Get-EnvOrDefault "DRY_RUN"  "0") -eq "1"
@@ -128,7 +152,7 @@ function Fetch-And-Verify($Url, $Dest, $ExpectedSha) {
     if (-not (Test-Path $Dest)) {
         Write-Host "`n[Download] $Url -> $Dest"
         $curlArgs = @("-fL", "-C", "-", "--retry", "5", "--retry-delay", "3", "-o", $Dest, $Url)
-        $tok = [Environment]::GetEnvironmentVariable("HF_TOKEN")
+        $tok = Get-EnvOrDefault "HF_TOKEN" ""
         if ($tok -and $Url.Contains("huggingface.co")) {
             $curlArgs = @("-H", "Authorization: Bearer $tok") + $curlArgs
         }
